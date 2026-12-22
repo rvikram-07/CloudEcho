@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocuFlow — Sample Application (CloudEcho Telemetry Source)</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">DF</div>
+        <div>
+          <div class="brand-title">DocuFlow Portal</div>
+          <div class="brand-sub">Sample Cloud Document Processor · Sends real events to CloudEcho</div>
+        </div>
+      </div>
+      <div class="topbar-links">
+        <span id="conn-pill" class="pill">Checking API…</span>
+        <a class="btn btn-secondary" href="../dashboard/">Open CloudEcho Dashboard →</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left: Controls -->
+      <section class="card">
+        <h2>1. Select Document</h2>
+        <p class="muted">Choose a preset or pick a local file (only file metadata — name, size, type — is sent; no binary is uploaded).</p>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Sample Preset</span>
+            <select id="preset-select">
+              <option value="report_q4.pdf|application/pdf|1420">report_q4.pdf (PDF, 1.4 MB)</option>
+              <option value="invoice_batch.csv|text/csv|320">invoice_batch.csv (CSV, 320 KB)</option>
+              <option value="project_brief.docx|application/vnd.openxmlformats-officedocument.wordprocessingml.document|880">project_brief.docx (DOCX, 880 KB)</option>
+              <option value="scanned_receipt.png|image/png|2150">scanned_receipt.png (PNG, 2.1 MB)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Or Pick Local File</span>
+            <input id="file-input" type="file" />
+          </label>
+        </div>
+
+        <div id="selected-doc" class="doc-summary"></div>
+
+        <hr class="divider" />
+
+        <h2>2. Run Demonstration Scenario</h2>
+        <p class="muted">Each click assigns a fresh UUID <code>transaction_id</code> and emits real sequential <code>POST /api/events</code> requests.</p>
+
+        <label class="field">
+          <span>Error Type (used by Scenario 2)</span>
+          <select id="error-code-select">
+            <option value="FILE_PARSE_ERROR">FILE_PARSE_ERROR — Malformed document structure</option>
+            <option value="FILE_FORMAT_UNSUPPORTED">FILE_FORMAT_UNSUPPORTED — Unsupported MIME format</option>
+            <option value="FILE_CORRUPTED">FILE_CORRUPTED — Damaged/truncated payload</option>
+            <option value="CHECKSUM_MISMATCH">CHECKSUM_MISMATCH — Integrity hash mismatch</option>
+            <option value="STORAGE_WRITE_FAILED">STORAGE_WRITE_FAILED — Persistent write failure</option>
+          </select>
+        </label>
+
+        <div class="scenario-grid">
+          <button id="btn-normal" class="scenario-btn ok" type="button">
+            <strong>▶ Normal Operation</strong>
+            <span>Runs all 7 pipeline steps cleanly and closes with <code>completed</code>.</span>
+          </button>
+
+          <button id="btn-failure" class="scenario-btn fail" type="button">
+            <strong>⚠ File Processing Failure</strong>
+            <span>Passes validation &amp; upload, then fails with the selected error code.</span>
+          </button>
+
+          <button id="btn-interrupt" class="scenario-btn warn" type="button">
+            <strong>⏸ Unexpected Interruption</strong>
+            <span>Stops abruptly after upload. Flagged <code>incomplete</code> after 30s timeout.</span>
+          </button>
+        </div>
+
+        <div class="manual-box">
+          <div class="manual-head">
+            <strong>Optional: Step-by-Step Interactive Mode</strong>
+            <button id="btn-manual-start" class="btn btn-secondary btn-sm" type="button">Start New Transaction</button>
+          </div>
+          <div class="manual-actions">
+            <button class="btn btn-secondary btn-sm" data-step="file_validated" disabled>Validate</button>
+            <button class="btn btn-secondary btn-sm" data-step="file_uploaded" disabled>Upload</button>
+            <button class="btn btn-secondary btn-sm" data-step="warn_retry" disabled>Emit Warning</button>
+            <button class="btn btn-secondary btn-sm" data-step="file_parsed" disabled>Parse</button>
+            <button class="btn btn-secondary btn-sm" data-step="storage_committed" disabled>Commit</button>
+            <button class="btn btn-secondary btn-sm" data-step="workflow_completed" disabled>Complete</button>
+            <button class="btn btn-danger btn-sm" data-step="manual_fail" disabled>Inject Error</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Live Telemetry Output -->
+      <section class="card">
+        <div class="head-row">
+          <div>
+            <h2>Live Transaction Telemetry</h2>
+            <p class="muted">Real HTTP requests &amp; responses from <code id="api-endpoint">—</code></p>
+          </div>
+          <a id="investigate-link" class="btn btn-primary hidden" href="../dashboard/">Investigate in CloudEcho →</a>
+        </div>
+
+        <div class="tx-banner">
+          <div>
+            <span class="label">Active Transaction ID</span>
+            <code id="active-tx-id">None yet — trigger a scenario</code>
+          </div>
+          <div id="tx-status-area"></div>
+        </div>
+
+        <div id="countdown-banner" class="countdown-banner hidden">
+          <strong>Interruption simulation active:</strong> Workflow halted without a terminal event.
+          CloudEcho will automatically flag it <code>incomplete</code> in <strong id="countdown-sec">30</strong>s.
+        </div>
+
+        <div id="step-progress" class="step-progress"></div>
+
+        <div class="console-head">
+          <span>API Event Log</span>
+          <button id="btn-clear-log" class="btn btn-secondary btn-sm" type="button">Clear Log</button>
+        </div>
+        <div id="event-log" class="console-log">
+          <div class="console-empty">Events sent to <code>POST /api/events</code> will appear here in real time.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../config.js"></script>
+  <script type="module" src="./js/docuflow.js"></script>
+</body>
+</html>

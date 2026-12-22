@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudEcho — Event Monitoring & Failure Investigation</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-hover: #141f38;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --bad: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 82% 80%, rgba(129, 140, 248, 0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
+    .wrap { max-width: 920px; width: 100%; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.bad { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+    h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      margin: 0 0 12px;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    h1 span {
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    p.lead {
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 660px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+    a.card {
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    a.card:hover {
+      transform: translateY(-3px);
+      background: var(--surface-hover);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .icon.app {
+      background: rgba(129, 140, 248, 0.14);
+      border-color: rgba(129, 140, 248, 0.3);
+    }
+    .card h2 { margin: 0; font-size: 1.25rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; line-height: 1.5; }
+    .cta {
+      margin-top: auto;
+      padding-top: 8px;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .footer {
+      margin-top: 28px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.12);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="badge">
+      <span id="health-dot" class="dot"></span>
+      <span id="health-text">Checking API connection...</span>
+    </div>
+
+    <h1><span>CloudEcho</span> Platform</h1>
+    <p class="lead">
+      Cloud-Based Real-Time Application Event Monitoring and Failure Investigation System.
+      Launch the monitoring dashboard to investigate live database records, or open DocuFlow
+      to trigger real multi-step application workflows.
+    </p>
+
+    <div class="grid">
+      <a class="card" href="./dashboard/">
+        <div class="icon">📡</div>
+        <h2>Investigation Dashboard</h2>
+        <p>
+          Real-time KPI metrics, SVG status analytics, searchable transactions, failure alerts,
+          chronological event timelines, and rule-based probable-cause diagnostics.
+        </p>
+        <div class="cta">Open Dashboard →</div>
+      </a>
+
+      <a class="card" href="./sample-app/">
+        <div class="icon app">📄</div>
+        <h2>DocuFlow Sample App</h2>
+        <p>
+          Interactive document processing portal generating live correlated events for
+          Normal Operation, File Processing Failure, and Unexpected Interruption scenarios.
+        </p>
+        <div class="cta">Open DocuFlow →</div>
+      </a>
+    </div>
+
+    <div class="footer">
+      <span>API Endpoint: <code id="api-url">—</code></span>
+      <span>Incomplete Timeout: <code id="timeout-val">—</code></span>
+    </div>
+  </main>
+
+  <script src="./config.js"></script>
+  <script>
+    const baseUrl = window.CLOUDECHO_CONFIG.apiBaseUrl;
+    document.getElementById('api-url').textContent = baseUrl;
+    fetch(baseUrl + '/api/health')
+      .then((res) => res.json())
+      .then((data) => {
+        const dot = document.getElementById('health-dot');
+        const text = document.getElementById('health-text');
+        const timeout = document.getElementById('timeout-val');
+        if (data && data.ok && data.database === 'connected') {
+          dot.classList.add('ok');
+          text.textContent = 'API & Database Connected (' + (data.environment || 'local') + ')';
+          timeout.textContent = data.incomplete_timeout_seconds + 's';
+        } else {
+          dot.classList.add('bad');
+          text.textContent = 'API responded, database unreachable';
+        }
+      })
+      .catch(() => {
+        document.getElementById('health-dot').classList.add('bad');
+        document.getElementById('health-text').textContent = 'Unable to reach API';
+      });
+  </script>
+</body>
+</html>

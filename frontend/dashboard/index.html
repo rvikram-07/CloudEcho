@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudEcho — Investigation Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">CE</div>
+        <div>
+          <div class="brand-title">CloudEcho</div>
+          <div class="brand-sub">Event Monitor</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Dashboard navigation">
+        <button class="nav-btn active" data-view="overview" type="button">
+          <span class="nav-icon">◈</span> Overview
+        </button>
+        <button class="nav-btn" data-view="transactions" type="button">
+          <span class="nav-icon">≡</span> Transactions
+        </button>
+        <button class="nav-btn" data-view="failures" type="button">
+          <span class="nav-icon">⚠</span> Failure Alerts
+          <span id="nav-failure-badge" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="ext-link" href="../sample-app/">↗ Open DocuFlow App</a>
+        <a class="ext-link muted" href="../">← Platform Home</a>
+        <div class="meta-line">
+          <span>Timeout rule</span>
+          <strong id="sidebar-timeout">—</strong>
+        </div>
+        <div class="meta-line">
+          <span>Environment</span>
+          <strong id="sidebar-env">—</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p id="page-subtitle" class="subtitle">Live telemetry from persistent cloud-compatible database</p>
+        </div>
+        <div class="topbar-controls">
+          <div id="health-pill" class="health-pill checking" title="API and database status">
+            <span class="health-dot"></span>
+            <span id="health-label">Connecting...</span>
+          </div>
+          <label class="refresh-select-wrap" title="Auto-refresh interval (pauses when tab is hidden)">
+            <span>Auto</span>
+            <select id="auto-refresh-select">
+              <option value="0">Off</option>
+              <option value="5000" selected>5s</option>
+              <option value="10000">10s</option>
+            </select>
+          </label>
+          <button id="refresh-btn" class="btn btn-secondary" type="button">↻ Refresh</button>
+          <a class="btn btn-primary" href="../sample-app/">+ Generate Events</a>
+        </div>
+      </header>
+
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+      <!-- VIEW: Overview -->
+      <section id="view-overview" class="view active">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Total Transactions</span>
+            <strong id="kpi-total" class="kpi-value">0</strong>
+            <span class="kpi-foot"><span id="kpi-events">0</span> total events stored</span>
+          </article>
+          <article class="kpi-card kpi-ok">
+            <span class="kpi-label">Completed</span>
+            <strong id="kpi-completed" class="kpi-value">0</strong>
+            <span class="kpi-foot">Healthy end-to-end runs</span>
+          </article>
+          <article class="kpi-card kpi-fail">
+            <span class="kpi-label">Failed</span>
+            <strong id="kpi-failed" class="kpi-value">0</strong>
+            <span class="kpi-foot">Explicit error / fault rules</span>
+          </article>
+          <article class="kpi-card kpi-warn">
+            <span class="kpi-label">Incomplete</span>
+            <strong id="kpi-incomplete" class="kpi-value">0</strong>
+            <span class="kpi-foot">Unexpected interruptions</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Issue Rate</span>
+            <strong id="kpi-rate" class="kpi-value">0%</strong>
+            <span class="kpi-foot">(Failed + Incomplete) / Total</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Avg Duration</span>
+            <strong id="kpi-duration" class="kpi-value">0ms</strong>
+            <span class="kpi-foot"><span id="kpi-in-progress">0</span> currently active</span>
+          </article>
+        </div>
+
+        <div class="charts-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Transaction Status Breakdown</h2>
+              <span class="panel-meta">Live aggregate</span>
+            </div>
+            <div id="chart-status" class="chart-box"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Event Volume &amp; Errors</h2>
+              <span class="panel-meta">Recent minute buckets</span>
+            </div>
+            <div id="chart-activity" class="chart-box"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Detected Failure Categories</h2>
+              <span class="panel-meta">Rule-based findings</span>
+            </div>
+            <div id="chart-categories" class="chart-box"></div>
+          </article>
+        </div>
+
+        <div class="split-grid">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Recent Failure &amp; Interruption Alerts</h2>
+              <button class="link-btn" data-goto="failures" type="button">View all →</button>
+            </div>
+            <div id="overview-alerts" class="alert-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <h2>Recent Transactions</h2>
+              <button class="link-btn" data-goto="transactions" type="button">View all →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Transaction</th>
+                    <th>Status</th>
+                    <th>Events</th>
+                    <th>Last Step</th>
+                    <th>Started</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-tx-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <p id="last-updated" class="last-updated">Waiting for first sync...</p>
+      </section>
+
+      <!-- VIEW: Transactions -->
+      <section id="view-transactions" class="view">
+        <div class="panel">
+          <div class="filter-bar">
+            <input id="tx-search" class="input" type="search" placeholder="Search transaction ID, service, or step..." />
+            <select id="tx-status-filter" class="select">
+              <option value="">All statuses</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+              <option value="incomplete">Incomplete</option>
+              <option value="in_progress">In Progress</option>
+            </select>
+            <select id="tx-scenario-filter" class="select">
+              <option value="">All scenarios</option>
+              <option value="normal">Normal operation</option>
+              <option value="file_processing_failure">File processing failure</option>
+              <option value="unexpected_interruption">Unexpected interruption</option>
+            </select>
+            <button id="tx-apply-btn" class="btn btn-primary" type="button">Filter</button>
+            <button id="tx-reset-btn" class="btn btn-secondary" type="button">Reset</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Transaction ID</th>
+                  <th>Status</th>
+                  <th>Service</th>
+                  <th>Scenario</th>
+                  <th>Events</th>
+                  <th>Duration</th>
+                  <th>Last Step</th>
+                  <th>Primary Finding</th>
+                  <th>Started</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tx-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="tx-pagination-info" class="panel-meta">Showing 0 of 0</span>
+            <div class="pagination-btns">
+              <button id="tx-prev-btn" class="btn btn-secondary btn-sm" type="button">← Prev</button>
+              <button id="tx-next-btn" class="btn btn-secondary btn-sm" type="button">Next →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: Failure Alerts -->
+      <section id="view-failures" class="view">
+        <div class="panel">
+          <div class="filter-bar">
+            <select id="fail-severity-filter" class="select">
+              <option value="">All severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <select id="fail-category-filter" class="select">
+              <option value="">All categories</option>
+              <option value="processing_error">Processing error</option>
+              <option value="validation_error">Validation error</option>
+              <option value="storage_error">Storage error</option>
+              <option value="interruption">Unexpected interruption</option>
+              <option value="timeout">Timeout</option>
+              <option value="sequence_anomaly">Sequence anomaly</option>
+              <option value="warning_spike">Warning spike</option>
+              <option value="latency_anomaly">Latency anomaly</option>
+            </select>
+            <button id="fail-apply-btn" class="btn btn-primary" type="button">Filter</button>
+            <button id="fail-reset-btn" class="btn btn-secondary" type="button">Reset</button>
+          </div>
+          <div id="failures-list" class="alert-list full"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: Investigation Detail -->
+      <section id="view-investigation" class="view">
+        <div class="inv-header-bar">
+          <button id="inv-back-btn" class="btn btn-secondary" type="button">← Back</button>
+          <div class="inv-id-group">
+            <span class="kpi-label">Transaction ID</span>
+            <code id="inv-tx-id">—</code>
+            <button id="inv-copy-btn" class="btn btn-secondary btn-sm" type="button">Copy</button>
+          </div>
+          <button id="inv-reevaluate-btn" class="btn btn-primary" type="button">⟳ Re-evaluate Rules</button>
+        </div>
+
+        <div id="inv-summary" class="inv-summary"></div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Workflow Pipeline Coverage</h2>
+            <span class="panel-meta">Expected execution sequence</span>
+          </div>
+          <div id="inv-pipeline" class="pipeline-strip"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Failure Details &amp; Probable Cause Analysis</h2>
+            <span class="panel-meta">Deterministic rule engine</span>
+          </div>
+          <div id="inv-findings" class="findings-grid"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h2>Chronological Event Timeline</h2>
+            <span id="inv-timeline-count" class="panel-meta">0 events</span>
+          </div>
+          <div id="inv-timeline" class="timeline"></div>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <script src="../config.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

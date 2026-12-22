@@ -1,0 +1,21 @@
+{
+  "name": "cloudecho-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudEcho Cloudflare Worker backend API for event monitoring and failure investigation",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "test": "node --test tests/*.test.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply cloudecho-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply cloudecho-db --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261217.1": true
+  }
+}

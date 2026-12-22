@@ -1,0 +1,5 @@
+# Copy this file to worker/.dev.vars for local secrets testing ONLY.
+# NEVER commit worker/.dev.vars to Git.
+# For production, set via: npx wrangler secret put INGEST_API_KEY
+
+INGEST_API_KEY=replace-with-a-long-random-local-secret
